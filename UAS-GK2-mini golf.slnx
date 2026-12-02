@@ -3,5 +3,5 @@
     <Platform Name="x64" />
     <Platform Name="x86" />
   </Configurations>
-  <Project Path="UAS-GK2-mini golf.vcxproj" />
+  <Project Path="UAS-GK2-mini golf.vcxproj" Id="e34f1ee6-14fa-4fd1-97b2-ce270193afdd" />
 </Solution>
