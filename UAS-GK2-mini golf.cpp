@@ -1,8 +1,16 @@
+#ifdef __APPLE__
+#define GL_SILENCE_DEPRECATION
+#include <GLUT/glut.h>
+#else
 #include <glut.h>
+#endif
+
 #include <cmath>
 #include <iostream>
 
+#ifndef M_PI
 #define M_PI 3.14159265358979323846
+#endif
 
 // ==========================================
 // VARIABEL GLOBAL & STATE
@@ -41,6 +49,10 @@ float camAngle = 0.0f;
 float camRadius = 8.0f;
 float camHeight = 6.0f;
 
+float cloudOffsetX = 0.0f;
+float cloudOffsetZ = 0.0f;
+float cloudBreath = 1.0f;
+
 // ==========================================
 // HELPER: DIMENSI AKTIF LAPANGAN
 // ==========================================
@@ -62,7 +74,7 @@ float getCurrentLength() {
 // INISIALISASI OPENGL
 // ==========================================
 void init() {
-    glClearColor(0.15f, 0.15f, 0.15f, 1.0f);
+    glClearColor(0.48f, 0.78f, 0.96f, 1.0f);
     glEnable(GL_DEPTH_TEST);
 
     glEnable(GL_LIGHTING);
@@ -71,6 +83,131 @@ void init() {
 
     GLfloat lightPos[] = { 0.0f, 10.0f, 0.0f, 1.0f };
     glLightfv(GL_LIGHT0, GL_POSITION, lightPos);
+}
+
+// ==========================================
+// RENDER GUGUSAN AWAN DI BAWAH LAPANGAN
+// ==========================================
+void drawCloudCluster(float x, float y, float z, float size, float rotation) {
+    GLfloat cloudEmission[] = { 0.45f, 0.45f, 0.45f, 1.0f };
+    GLfloat noEmission[] = { 0.0f, 0.0f, 0.0f, 1.0f };
+    glMaterialfv(GL_FRONT, GL_EMISSION, cloudEmission);
+
+    glPushMatrix();
+    glTranslatef(x, y, z);
+    glRotatef(rotation, 0.0f, 1.0f, 0.0f);
+
+    glColor4f(1.0f, 1.0f, 1.0f, 0.24f);
+    glPushMatrix();
+    glScalef(1.15f, 0.38f, 1.2f);
+    glutSolidSphere(size, 16, 12);
+    glPopMatrix();
+
+    glColor4f(1.0f, 1.0f, 1.0f, 0.27f);
+    glPushMatrix();
+    glTranslatef(-size * 0.42f, size * 0.05f, -size * 0.12f);
+    glScalef(0.78f, 0.42f, 0.76f);
+    glutSolidSphere(size, 16, 12);
+    glPopMatrix();
+
+    glColor4f(1.0f, 1.0f, 1.0f, 0.29f);
+    glPushMatrix();
+    glTranslatef(size * 0.46f, size * 0.08f, size * 0.13f);
+    glScalef(0.84f, 0.45f, 0.78f);
+    glutSolidSphere(size, 16, 12);
+    glPopMatrix();
+
+    glColor4f(1.0f, 1.0f, 1.0f, 0.31f);
+    glPushMatrix();
+    glTranslatef(-size * 0.12f, size * 0.16f, size * 0.5f);
+    glScalef(0.72f, 0.4f, 0.7f);
+    glutSolidSphere(size, 16, 12);
+    glPopMatrix();
+
+    glColor4f(1.0f, 1.0f, 1.0f, 0.34f);
+    glPushMatrix();
+    glTranslatef(size * 0.16f, size * 0.12f, -size * 0.54f);
+    glScalef(0.73f, 0.43f, 0.72f);
+    glutSolidSphere(size, 16, 12);
+    glPopMatrix();
+
+    glColor4f(1.0f, 1.0f, 1.0f, 0.38f);
+    glPushMatrix();
+    glTranslatef(size * 0.18f, size * 0.25f, -size * 0.08f);
+    glScalef(0.58f, 0.5f, 0.58f);
+    glutSolidSphere(size, 16, 12);
+    glPopMatrix();
+
+    glPopMatrix();
+    glMaterialfv(GL_FRONT, GL_EMISSION, noEmission);
+}
+
+void drawCloudScenery(float fieldWidth, float fieldLength) {
+    glEnable(GL_BLEND);
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+    glDepthMask(GL_FALSE);
+
+    GLfloat previousSpecular[4];
+    glGetMaterialfv(GL_FRONT, GL_SPECULAR, previousSpecular);
+    GLfloat noSpec[] = { 0.0f, 0.0f, 0.0f, 1.0f };
+    GLfloat noEmission[] = { 0.0f, 0.0f, 0.0f, 1.0f };
+    glMaterialfv(GL_FRONT, GL_SPECULAR, noSpec);
+
+    float halfWidth = fieldWidth * 0.5f;
+    float halfLength = fieldLength * 0.5f;
+    const float wallEdgeX = halfWidth + wallThickness * 0.5f;
+    const float wallEdgeZ = halfLength + wallThickness * 0.5f;
+    const float cloudSize = 0.85f * cloudBreath;
+    const float edgeFogSize = 0.76f * cloudBreath;
+
+    // Tiga gugusan rendah membentuk awan di bawah pulau lapangan.
+    drawCloudCluster(-halfWidth * 0.56f + cloudOffsetX, -0.95f,
+        -halfLength * 0.32f + cloudOffsetZ, 1.05f * cloudBreath, 18.0f);
+    drawCloudCluster(halfWidth * 0.52f + cloudOffsetX, -1.1f,
+        halfLength * 0.28f + cloudOffsetZ, 0.95f * cloudBreath, -24.0f);
+    drawCloudCluster(-halfWidth * 0.3f + cloudOffsetX, -0.58f,
+        halfLength * 0.5f + cloudOffsetZ, 0.78f * cloudBreath, 43.0f);
+
+    // Empat kabut kecil yang asimetris hanya menyentuh bibir beberapa sisi.
+    drawCloudCluster(-wallEdgeX - 0.2f + cloudOffsetX, 0.12f,
+        -halfLength * 0.3f + cloudOffsetZ, edgeFogSize, -12.0f);
+    drawCloudCluster(wallEdgeX + 0.24f + cloudOffsetX, 0.22f,
+        halfLength * 0.34f + cloudOffsetZ, edgeFogSize * 0.9f, 18.0f);
+    drawCloudCluster(-halfWidth * 0.32f + cloudOffsetX, 0.08f,
+        -wallEdgeZ - 0.2f + cloudOffsetZ, edgeFogSize * 0.82f, 82.0f);
+    drawCloudCluster(wallEdgeX + 0.16f + cloudOffsetX, 0.18f,
+        wallEdgeZ + 0.16f + cloudOffsetZ, edgeFogSize * 0.7f, 43.0f);
+
+    // Dua belas gugusan ringan menyebar di ruang langit sekitar lapangan.
+    static const float distantClouds[][5] = {
+        { -8.8f, -2.6f, -5.7f, 1.45f,  16.0f },
+        {  8.7f, -2.2f, -6.4f, 1.20f, -28.0f },
+        { -7.3f,  0.6f,  4.6f, 1.10f,  38.0f },
+        {  7.5f,  0.35f, 5.2f, 1.35f, -16.0f },
+        { -4.3f, -2.5f, -9.2f, 1.55f,  52.0f },
+        {  4.6f, -0.8f, -8.7f, 0.95f, -35.0f },
+        { -9.2f, -2.7f,  1.7f, 1.20f,  22.0f },
+        {  9.3f, -1.2f,  0.5f, 1.45f, -42.0f },
+        { -6.0f, -1.8f,  8.4f, 0.85f,  -8.0f },
+        {  6.7f, -1.4f,  9.1f, 1.60f,  31.0f },
+        { -2.8f,  0.1f,  7.8f, 1.00f, -25.0f },
+        {  2.4f, -2.0f,  9.4f, 1.30f,  44.0f }
+    };
+
+    for (int i = 0; i < 12; ++i) {
+        float drift = 0.7f + 0.06f * (i % 4);
+        drawCloudCluster(
+            distantClouds[i][0] + cloudOffsetX * drift,
+            distantClouds[i][1],
+            distantClouds[i][2] + cloudOffsetZ * drift,
+            distantClouds[i][3] * cloudBreath,
+            distantClouds[i][4]);
+    }
+
+    glMaterialfv(GL_FRONT, GL_SPECULAR, previousSpecular);
+    glMaterialfv(GL_FRONT, GL_EMISSION, noEmission);
+    glDepthMask(GL_TRUE);
+    glDisable(GL_BLEND);
 }
 
 // ==========================================
@@ -121,6 +258,12 @@ void drawPutter() {
 // LOGIKA FISIKA, PANTULAN & ANIMASI TIMER
 // ==========================================
 void updatePhysics(int value) {
+    static float cloudAnimationPhase = 0.0f;
+    cloudAnimationPhase += 0.016f;
+    cloudOffsetX = std::sin(cloudAnimationPhase) * 0.045f;
+    cloudOffsetZ = std::cos(cloudAnimationPhase * 0.72f) * 0.05f;
+    cloudBreath = 1.0f + 0.025f * std::sin(cloudAnimationPhase * 0.9f);
+
     float curW = getCurrentWidth();
     float curL = getCurrentLength();
     holeZ = -(curL / 2.0f) + 1.0f;
@@ -298,6 +441,9 @@ void display() {
         glEnable(GL_LIGHTING);
     }
 
+    // Render kabut setelah objek solid agar transparansi tidak menutupi objek penting.
+    drawCloudScenery(curW, curL);
+
     glutSwapBuffers();
 }
 
@@ -363,7 +509,7 @@ int main(int argc, char** argv) {
     glutInit(&argc, argv);
     glutInitDisplayMode(GLUT_DOUBLE | GLUT_RGB | GLUT_DEPTH);
     glutInitWindowSize(800, 600);
-    glutCreateWindow("Mini Golf 3D - Complete with Wall Bounce");
+    glutCreateWindow("Cloud Mini Golf 3D - Complete with Wall Bounce");
 
     init();
 
